@@ -1,0 +1,77 @@
+@model List<DogPack.Models.DogBreed>
+@using System.Text.Json
+
+@{
+    ViewData["Title"] = "Lista de Razas de Perros";
+}
+
+<h1 class="text-center my-4">Lista de Razas de Perros</h1>
+
+<div id="dog-container" class="row justify-content-center"></div>
+
+<!-- Controles de paginación -->
+<div class="text-center mt-4">
+    <button id="prev" class="btn btn-outline-primary me-2">⬅ Anterior</button>
+    <span id="page-info" class="fw-bold"></span>
+    <button id="next" class="btn btn-outline-primary ms-2">Siguiente ➡</button>
+</div>
+
+@section Scripts {
+    <script>
+        const dogs = @Html.Raw(JsonSerializer.Serialize(Model ?? new List<DogPack.Models.DogBreed>(), new JsonSerializerOptions {
+            PropertyNamingPolicy = JsonNamingPolicy.CamelCase
+        }));
+
+        const itemsPerPage = 8;
+        let currentPage = 1;
+
+        function renderPage(page) {
+            const container = document.getElementById('dog-container');
+            container.innerHTML = "";
+
+            if (dogs.length === 0) {
+                container.innerHTML = `<div class="alert alert-warning text-center">No hay razas disponibles.</div>`;
+                document.getElementById('page-info').innerText = "";
+                return;
+            }
+
+            const start = (page - 1) * itemsPerPage;
+            const end = start + itemsPerPage;
+            const pageItems = dogs.slice(start, end);
+
+            pageItems.forEach(dog => {
+                container.innerHTML += `
+                    <div class="col-md-3 col-sm-6 mb-4">
+                        <div class="card h-100 shadow-sm">
+                            <img src="${dog.imagenUrl}" class="card-img-top" alt="${dog.nombre}" style="height:200px; object-fit:cover;">
+                            <div class="card-body text-center">
+                                <h5 class="card-title">${dog.nombre}</h5>
+                                <p class="card-text small">${dog.descripcion}</p>
+                                <span class="badge bg-info text-dark">${dog.categoria}</span>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+
+            document.getElementById('page-info').innerText = 
+                `Página ${currentPage} de ${Math.ceil(dogs.length / itemsPerPage)}`;
+        }
+
+        document.getElementById('prev').addEventListener('click', () => {
+            if (currentPage > 1) {
+                currentPage--;
+                renderPage(currentPage);
+            }
+        });
+
+        document.getElementById('next').addEventListener('click', () => {
+            if (currentPage < Math.ceil(dogs.length / itemsPerPage)) {
+                currentPage++;
+                renderPage(currentPage);
+            }
+        });
+
+        renderPage(currentPage);
+    </script>
+}
